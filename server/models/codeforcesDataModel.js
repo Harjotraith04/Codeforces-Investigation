@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const codeforcesDataSchema = mongoose.Schema({
   student: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: String,
     required: true,
     ref: 'Student'
   },
@@ -58,5 +58,8 @@ const codeforcesDataSchema = mongoose.Schema({
 }, {
   timestamps: true
 });
+
+// Create index on student field for faster queries
+codeforcesDataSchema.index({ student: 1 });
 
 module.exports = mongoose.model('CodeforcesData', codeforcesDataSchema);

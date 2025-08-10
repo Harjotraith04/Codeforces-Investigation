@@ -3,18 +3,18 @@ const moment = require('moment');
 const CodeforcesData = require('../models/codeforcesDataModel');
 const Student = require('../models/studentModel');
 
-// @desc    Get student Codeforces profile
-// @route   GET /api/students/:id/codeforces
+// @desc    Get Codeforces profile data
+// @route   GET /api/students/:uuid/codeforces
 // @access  Public
 const getCodeforcesProfile = asyncHandler(async (req, res) => {
-  const student = await Student.findById(req.params.id);
+  const student = await Student.findOne({ uuid: req.params.uuid });
 
   if (!student) {
     res.status(404);
     throw new Error('Student not found');
   }
 
-  const codeforcesData = await CodeforcesData.findOne({ student: student._id });
+  const codeforcesData = await CodeforcesData.findOne({ student: student.uuid });
 
   if (!codeforcesData) {
     res.status(404);
@@ -24,31 +24,31 @@ const getCodeforcesProfile = asyncHandler(async (req, res) => {
   res.status(200).json(codeforcesData);
 });
 
-// @desc    Get student contest history
-// @route   GET /api/students/:id/contests
+// @desc    Get contest history
+// @route   GET /api/students/:uuid/contests
 // @access  Public
 const getContestHistory = asyncHandler(async (req, res) => {
-  const { days } = req.query;
-  const daysToFilter = Number(days) || 30; // Default to 30 days if not specified
+  const student = await Student.findOne({ uuid: req.params.uuid });
 
-  const student = await Student.findById(req.params.id);
   if (!student) {
     res.status(404);
     throw new Error('Student not found');
   }
 
-  const codeforcesData = await CodeforcesData.findOne({ student: student._id });
+  const codeforcesData = await CodeforcesData.findOne({ student: student.uuid });
+
   if (!codeforcesData) {
     res.status(404);
     throw new Error('Codeforces data not found for this student');
   }
 
-  const cutoffDate = moment().subtract(daysToFilter, 'days').toDate();
-  
-  // Filter contests within the requested time period
-  const filteredContests = codeforcesData.contests.filter(
-    contest => new Date(contest.date) >= cutoffDate
-  );
+  // Filter contests based on days parameter
+  const days = parseInt(req.query.days) || 90;
+  const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+  const filteredContests = codeforcesData.contests
+    ? codeforcesData.contests.filter(contest => new Date(contest.date) >= cutoffDate)
+    : [];
 
   // Sort by date (most recent first)
   filteredContests.sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -72,32 +72,35 @@ const getContestHistory = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc    Get student problem solving data
-// @route   GET /api/students/:id/problems
+// @desc    Get problem solving data
+// @route   GET /api/students/:uuid/problems
 // @access  Public
 const getProblemSolvingData = asyncHandler(async (req, res) => {
-  const { days } = req.query;
-  const daysToFilter = Number(days) || 30; // Default to 30 days if not specified
+  const student = await Student.findOne({ uuid: req.params.uuid });
 
-  const student = await Student.findById(req.params.id);
   if (!student) {
     res.status(404);
     throw new Error('Student not found');
   }
 
-  const codeforcesData = await CodeforcesData.findOne({ student: student._id });
+  const codeforcesData = await CodeforcesData.findOne({ student: student.uuid });
+
   if (!codeforcesData) {
     res.status(404);
     throw new Error('Codeforces data not found for this student');
   }
 
-  const cutoffDate = moment().subtract(daysToFilter, 'days').toDate();
-  
-  // Filter accepted submissions within the requested time period
-  const acceptedSubmissions = codeforcesData.submissions.filter(
-    sub => sub.verdict === 'OK' && new Date(sub.submissionTime) >= cutoffDate
-  );
+  // Filter submissions based on days parameter
+  const days = parseInt(req.query.days) || 30;
+  const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
+  const filteredSubmissions = codeforcesData.submissions
+    ? codeforcesData.submissions.filter(sub => new Date(sub.submissionTime) >= cutoffDate)
+    : [];
+
+  // Get accepted submissions only
+  const acceptedSubmissions = filteredSubmissions.filter(sub => sub.verdict === 'OK');
+  
   // Remove duplicate problems (count only first accepted submission for each problem)
   const uniqueProblems = Array.from(
     new Map(
@@ -125,7 +128,7 @@ const getProblemSolvingData = asyncHandler(async (req, res) => {
     : 0;
 
   // Average problems per day
-  const daysDiff = Math.max(1, moment().diff(moment(cutoffDate), 'days'));
+  const daysDiff = Math.max(1, (Date.now() - cutoffDate.getTime()) / (1000 * 60 * 60 * 24));
   const averageProblemsPerDay = (totalProblemsSolved / daysDiff).toFixed(2);
 
   // Problems by rating
@@ -139,7 +142,7 @@ const getProblemSolvingData = asyncHandler(async (req, res) => {
   // Submission heatmap data (problems solved per day)
   const submissionHeatmap = {};
   uniqueProblems.forEach(sub => {
-    const date = moment(sub.submissionTime).format('YYYY-MM-DD');
+    const date = new Date(sub.submissionTime).toISOString().split('T')[0];
     submissionHeatmap[date] = (submissionHeatmap[date] || 0) + 1;
   });
 

@@ -111,7 +111,8 @@ const checkInactiveStudents = async () => {
     let emailsSent = 0;
     
     for (const student of students) {
-      const cfData = await CodeforcesData.findOne({ student: student._id });
+      // Get student's Codeforces data
+      const cfData = await CodeforcesData.findOne({ student: student.uuid });
       
       // Skip if no Codeforces data
       if (!cfData) continue;

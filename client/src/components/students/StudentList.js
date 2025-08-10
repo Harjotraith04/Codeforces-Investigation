@@ -125,7 +125,7 @@ const StudentList = ({
             {students.length > 0 ? (
               students.map((student, index) => (
                 <TableRow 
-                  key={student._id} 
+                  key={student.uuid} 
                   hover
                   sx={{ 
                     transition: 'all 0.2s',
@@ -247,7 +247,7 @@ const StudentList = ({
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
                         <IconButton 
                           component={Link}
-                          to={`/students/${student._id}`}
+                          to={`/students/${student.uuid}`}
                           color="primary"
                           size="small"
                           sx={{ 
@@ -268,14 +268,14 @@ const StudentList = ({
                         <EditIcon />
                       </IconButton>
                       <IconButton 
-                        onClick={() => onDelete(student._id)} 
+                        onClick={() => onDelete(student.uuid)} 
                         color="error"
                         size="small"
                       >
                         <DeleteIcon />
                       </IconButton>
                       <IconButton 
-                        onClick={() => onToggleEmails(student._id)} 
+                        onClick={() => onToggleEmails(student.uuid)} 
                         color={student.disableEmails ? "default" : "success"}
                         size="small"
                       >

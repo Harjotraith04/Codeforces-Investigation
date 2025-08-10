@@ -91,7 +91,7 @@ const StudentTable = () => {
     try {
       if (studentToEdit) {
         // Update existing student
-        await axios.put(`/api/students/${studentToEdit._id}`, formData);
+        await axios.put(`/api/students/${studentToEdit.uuid}`, formData);
         setAlert({ 
           open: true, 
           message: 'Student updated successfully', 

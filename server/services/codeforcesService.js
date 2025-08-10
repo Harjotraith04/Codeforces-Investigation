@@ -78,18 +78,20 @@ const fetchCodeforcesUserData = async (student, forceUpdate = false) => {
   try {
     const handle = student.codeforcesHandle;
     
-    // Check if we need to update data
-    let existingData = await CodeforcesData.findOne({ student: student._id });
-    const isNewStudent = !existingData;
+    // Check if we already have data for this student
+    let existingData = await CodeforcesData.findOne({ student: student.uuid });
     
-    // If data exists and not forcing update, check if it was updated recently (within 6 hours)
-    if (existingData && !forceUpdate && 
-        moment().diff(moment(existingData.lastUpdated), 'hours') < 6) {
-      return existingData;
+    if (existingData && !forceUpdate) {
+      // Check if data is recent (less than 1 hour old)
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+      if (existingData.lastUpdated > oneHourAgo) {
+        console.log(`Data for ${student.codeforcesHandle} is recent, skipping update`);
+        return existingData;
+      }
     }
-    
+
     console.log(`Fetching Codeforces data for ${handle}...`);
-    
+
     // Fetch user info
     const userInfo = await fetchUserInfo(handle);
     if (!userInfo) {
@@ -138,30 +140,35 @@ const fetchCodeforcesUserData = async (student, forceUpdate = false) => {
       verdict: sub.verdict,
       submissionTime: new Date(sub.creationTimeSeconds * 1000)
     }));
-    
+
+    // Calculate max rating
+    const maxRating = contests.length > 0 
+      ? Math.max(...contests.map(r => r.newRating))
+      : userInfo.rating || 0;
+
     // Create or update Codeforces data
     const cfData = {
-      student: student._id,
+      student: student.uuid,
       handle: handle,
       rating: userInfo.rating || 0,
-      maxRating: userInfo.maxRating || 0,
+      maxRating: maxRating,
       rank: userInfo.rank || 'unrated',
       contests: processedContests,
       submissions: processedSubmissions,
       lastUpdated: new Date()
     };
     
-    if (isNewStudent) {
-      await CodeforcesData.create(cfData);
-    } else {
+    if (existingData) {
       await CodeforcesData.findOneAndUpdate(
-        { student: student._id },
+        { student: student.uuid },
         cfData,
         { new: true }
       );
+    } else {
+      await CodeforcesData.create(cfData);
     }
-    
-    console.log(`Data updated for ${handle}`);
+
+    console.log(`Updated Codeforces data for ${handle}`);
     return cfData;
     
   } catch (error) {

@@ -32,10 +32,59 @@ ChartJS.register(
 const ProblemStats = ({ stats }) => {
   const theme = useTheme();
   
+  // Add null check and default values
+  if (!stats) {
+    return (
+      <Card 
+        elevation={0}
+        sx={{ 
+          borderRadius: '12px', 
+          overflow: 'hidden', 
+          border: `1px solid ${theme.palette.divider}`,
+          boxShadow: theme.palette.mode === 'light' 
+            ? '0 6px 16px rgba(0, 0, 0, 0.08)' 
+            : '0 6px 16px rgba(0, 0, 0, 0.3)',
+        }}
+      >
+        <CardContent sx={{ padding: 3 }}>
+          <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 3 }}>
+            Problem Solving Statistics
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            No problem solving data available.
+          </Typography>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Provide default values for missing stats - DECLARE THIS FIRST
+  const safeStats = {
+    totalProblemsSolved: stats.totalProblemsSolved || 0,
+    averageRating: stats.averageRating || 0,
+    averageProblemsPerDay: stats.averageProblemsPerDay || '0.00',
+    mostDifficultProblem: stats.mostDifficultProblem || null,
+    problemsByRating: stats.problemsByRating || {}
+  };
+  
   // Prepare data for rating distribution chart
   const prepareRatingChartData = () => {
-    const ratings = Object.keys(stats.problemsByRating).sort((a, b) => Number(a) - Number(b));
-    const counts = ratings.map(rating => stats.problemsByRating[rating]);
+    // Add null check for problemsByRating
+    if (!safeStats.problemsByRating || typeof safeStats.problemsByRating !== 'object') {
+      return {
+        labels: [],
+        datasets: [{
+          label: 'Problems Solved',
+          data: [],
+          backgroundColor: [],
+          borderColor: theme.palette.divider,
+          borderWidth: 1
+        }]
+      };
+    }
+    
+    const ratings = Object.keys(safeStats.problemsByRating).sort((a, b) => Number(a) - Number(b));
+    const counts = ratings.map(rating => safeStats.problemsByRating[rating]);
     
     // Get colors based on rating
     const backgroundColors = ratings.map(rating => {
@@ -133,7 +182,7 @@ const ProblemStats = ({ stats }) => {
   
   // Get color for the most difficult problem
   const getMostDifficultColor = () => {
-    const rating = stats.mostDifficultProblem?.rating;
+    const rating = safeStats.mostDifficultProblem?.rating;
     if (!rating) return theme.palette.text.primary;
     
     if (rating >= 2400) return '#ff0000'; // red
@@ -213,7 +262,7 @@ const ProblemStats = ({ stats }) => {
                       Total Problems Solved
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                      {stats.totalProblemsSolved}
+                      {safeStats.totalProblemsSolved}
                     </Typography>
                   </Box>
                 </Grid>
@@ -231,7 +280,7 @@ const ProblemStats = ({ stats }) => {
                       Average Rating
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                      {stats.averageRating || 'N/A'}
+                      {safeStats.averageRating || 'N/A'}
                     </Typography>
                   </Box>
                 </Grid>
@@ -249,7 +298,7 @@ const ProblemStats = ({ stats }) => {
                       Problems Per Day
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                      {stats.averageProblemsPerDay}
+                      {safeStats.averageProblemsPerDay}
                     </Typography>
                   </Box>
                 </Grid>
@@ -270,10 +319,10 @@ const ProblemStats = ({ stats }) => {
                       color: getMostDifficultColor(),
                       fontWeight: 700 
                     }}>
-                      {stats.mostDifficultProblem ? stats.mostDifficultProblem.rating : 'N/A'}
+                      {safeStats.mostDifficultProblem ? safeStats.mostDifficultProblem.rating : 'N/A'}
                     </Typography>
                     <Typography variant="caption" noWrap sx={{ display: 'block', mt: 0.5 }}>
-                      {stats.mostDifficultProblem ? stats.mostDifficultProblem.name : ''}
+                      {safeStats.mostDifficultProblem ? safeStats.mostDifficultProblem.name : ''}
                     </Typography>
                   </Box>
                 </Grid>              </Grid>

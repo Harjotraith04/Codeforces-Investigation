@@ -1,6 +1,13 @@
 const mongoose = require('mongoose');
+const { v4: uuidv4 } = require('uuid');
 
 const studentSchema = mongoose.Schema({
+  uuid: {
+    type: String,
+    default: uuidv4,
+    unique: true,
+    required: true
+  },
   name: {
     type: String,
     required: [true, 'Please add a name'],
@@ -46,5 +53,8 @@ const studentSchema = mongoose.Schema({
 }, {
   timestamps: true
 });
+
+// Create index on uuid for faster queries
+studentSchema.index({ uuid: 1 });
 
 module.exports = mongoose.model('Student', studentSchema);
